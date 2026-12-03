@@ -3,14 +3,18 @@ import type { PlaylistItem } from "./types";
 export function orderedItems(items: PlaylistItem[], playlistId: string): PlaylistItem[] {
   return items
     .filter((item) => item.playlistId === playlistId)
-    .slice()
     .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
 }
 
-export function reorderItems(items: PlaylistItem[], playlistId: string, trackIds: string[]): PlaylistItem[] {
+function reorderOrdered(
+  items: PlaylistItem[],
+  playlistId: string,
+  trackIds: string[],
+  current: PlaylistItem[],
+): PlaylistItem[] {
   const others = items.filter((item) => item.playlistId !== playlistId);
-  const current = orderedItems(items, playlistId);
-  const byTrack = new Map(current.map((item) => [item.trackId, item]));
+  const byTrack = new Map<string, PlaylistItem>();
+  for (const item of current) byTrack.set(item.trackId, item);
   const next: PlaylistItem[] = [];
   trackIds.forEach((trackId, index) => {
     const existing = byTrack.get(trackId);
@@ -21,6 +25,10 @@ export function reorderItems(items: PlaylistItem[], playlistId: string, trackIds
   return [...others, ...next];
 }
 
+export function reorderItems(items: PlaylistItem[], playlistId: string, trackIds: string[]): PlaylistItem[] {
+  return reorderOrdered(items, playlistId, trackIds, orderedItems(items, playlistId));
+}
+
 export function moveItem(items: PlaylistItem[], playlistId: string, trackId: string, direction: -1 | 1): PlaylistItem[] {
   const ordered = orderedItems(items, playlistId);
   const index = ordered.findIndex((item) => item.trackId === trackId);
@@ -29,5 +37,5 @@ export function moveItem(items: PlaylistItem[], playlistId: string, trackId: str
   const ids = ordered.map((item) => item.trackId);
   const [removed] = ids.splice(index, 1);
   ids.splice(target, 0, removed);
-  return reorderItems(items, playlistId, ids);
+  return reorderOrdered(items, playlistId, ids, ordered);
 }
