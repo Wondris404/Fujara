@@ -69,6 +69,28 @@ describe("library behavior", () => {
     expect(orderedItems(reloaded, "p").map((item) => item.position)).toEqual([0, 1, 2]);
   });
 
+  it("preserves playlist ordering, duplicate policy and unrelated items without mutation", () => {
+    const rows: PlaylistItem[] = [
+      { id: "c", playlistId: "p", trackId: "same", position: 0 },
+      { id: "a", playlistId: "p", trackId: "same", position: 0 },
+      { id: "b", playlistId: "p", trackId: "other", position: 1 },
+      { id: "q", playlistId: "q", trackId: "remote", position: 0 },
+    ];
+    rows.forEach(Object.freeze);
+    Object.freeze(rows);
+    expect(moveItem(rows, "p", "other", 1)).toBe(rows);
+    expect(moveItem(rows, "p", "other", -1)).toEqual([
+      rows[3],
+      { ...rows[0], position: 0 },
+      { ...rows[2], position: 1 },
+    ]);
+    expect(reorderItems(rows, "p", ["missing", "same", "same", "other"])).toEqual([
+      rows[3],
+      { ...rows[0], position: 1 },
+      { ...rows[2], position: 3 },
+    ]);
+  });
+
   it("marks cleared storage as not offline", () => {
     expect(missingLocalTracks([{ id: "t", profileId: "u" } as never], [])).toEqual(["t"]);
   });
