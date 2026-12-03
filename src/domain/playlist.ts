@@ -1,9 +1,24 @@
 import type { PlaylistItem } from "./types";
 
+function compareItems(a: PlaylistItem, b: PlaylistItem): number {
+  return a.position - b.position || a.id.localeCompare(b.id);
+}
+
+export function groupOrderedItems(items: PlaylistItem[]): Map<string, PlaylistItem[]> {
+  const groups = new Map<string, PlaylistItem[]>();
+  for (const item of items) {
+    const group = groups.get(item.playlistId);
+    if (group) group.push(item);
+    else groups.set(item.playlistId, [item]);
+  }
+  for (const group of groups.values()) group.sort(compareItems);
+  return groups;
+}
+
 export function orderedItems(items: PlaylistItem[], playlistId: string): PlaylistItem[] {
   return items
     .filter((item) => item.playlistId === playlistId)
-    .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
+    .sort(compareItems);
 }
 
 function reorderOrdered(
