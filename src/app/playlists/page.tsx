@@ -1,11 +1,23 @@
 "use client";
 
-import { useState } from "react";
-import { playlistTracks, useFujara } from "@/lib/fujara-context";
+import { useMemo, useState } from "react";
+import { groupOrderedItems } from "@/domain/playlist";
+import type { LibraryEntry } from "@/domain/types";
+import { useFujara } from "@/lib/fujara-context";
 
 export default function PlaylistsPage() {
   const app = useFujara();
   const [name, setName] = useState("");
+  const { entries, items } = app;
+  const itemsByPlaylist = useMemo(() => groupOrderedItems(items), [items]);
+  const entriesById = useMemo(() => {
+    const index = new Map<string, LibraryEntry>();
+    for (const entry of entries) {
+      // Preserve the first match, as Array.find did before the index.
+      if (!index.has(entry.id)) index.set(entry.id, entry);
+    }
+    return index;
+  }, [entries]);
   return (
     <section className="space-y-4">
       <h2 className="text-2xl">Playlists</h2>
@@ -31,7 +43,7 @@ export default function PlaylistsPage() {
       </form>
       {app.playlists.length === 0 ? <p className="text-sm text-[var(--muted)]">No playlists yet.</p> : null}
       {app.playlists.map((playlist) => {
-        const rows = playlistTracks(app.items, playlist.id);
+        const rows = itemsByPlaylist.get(playlist.id) ?? [];
         return (
           <article key={playlist.id} className="rounded-2xl border p-4" style={{ borderColor: "var(--line)" }}>
             <h3 className="text-xl">{playlist.name}</h3>
@@ -39,7 +51,7 @@ export default function PlaylistsPage() {
             {rows.length === 0 ? <p className="mt-2 text-sm">This playlist is empty. Add tracks from the library.</p> : null}
             <ol className="mt-3 space-y-2">
               {rows.map((item, index) => {
-                const entry = app.entries.find((row) => row.id === item.trackId);
+                const entry = entriesById.get(item.trackId);
                 return (
                   <li key={item.id} className="flex flex-wrap items-center justify-between gap-2">
                     <span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useFujara } from "@/lib/fujara-context";
 
 export default function LibraryPage() {
@@ -10,11 +10,13 @@ export default function LibraryPage() {
   const [hits, setHits] = useState<{ title: string; artist: string; capabilities: string[]; pageUrl?: string }[]>([]);
   const [searchNote, setSearchNote] = useState("");
   const [dragOver, setDragOver] = useState(false);
-  const filtered = app.entries.filter((entry) => {
-    const q = app.query.trim().toLowerCase();
-    if (!q) return true;
-    return `${entry.title} ${entry.artist}`.toLowerCase().includes(q);
-  });
+  const query = app.query.trim().toLowerCase();
+  const filtered = useMemo(() => {
+    if (!query) return app.entries;
+    return app.entries.filter((entry) =>
+      `${entry.title} ${entry.artist}`.toLowerCase().includes(query),
+    );
+  }, [app.entries, query]);
 
   async function take(files: FileList | File[] | null) {
     if (!files || files.length === 0) return;
